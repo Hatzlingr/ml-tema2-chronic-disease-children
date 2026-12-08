@@ -87,6 +87,25 @@ with tab2:
             "dan narasi profil cluster dari [Jon]."
         )
 
+    # --- Teks profil cluster [Jon] ---
+    st.markdown("""
+#### Risiko Rendah (Cluster 0, 22 observasi)
+Asma 7,06% | Pneumonia 5,21% | Anemia 26,72%
+
+Didominasi Jawa Timur (9 dari 9 tahun), Bali (8 tahun), dan Sumatera Selatan (5 tahun). Rata-rata asma paling rendah. Risiko rendah bukan berarti bebas masalah: anemia di Bali rata-rata 31,12% dan perlu perhatian khusus.
+
+#### Risiko Sedang: Waspada Pneumonia (Cluster 1, 13 observasi)
+Asma 7,63% | Pneumonia 9,32% | Anemia 21,43%
+
+Didominasi DKI Jakarta (9 dari 9 tahun) dan Sumatera Selatan (4 tahun). Pneumonia menjadi tantangan utama, sehingga imunisasi PCV, deteksi dini, dan kualitas udara perlu diprioritaskan.
+
+#### Risiko Tinggi: Asma dan Anemia (Cluster 2, 19 observasi)
+Asma 10,81% | Pneumonia 3,97% | Anemia 28,81%
+
+Didominasi Jawa Barat dan Jawa Tengah (masing-masing 9 dari 9 tahun), serta Bali (1 tahun). Asma dan anemia paling tinggi, sehingga penanganan pernapasan dan perbaikan gizi perlu berjalan bersamaan.
+""")
+    st.caption("Tingkat risiko bersifat relatif antar data yang dianalisis, bukan standar klinis.")
+
 # --- TAB 3: DSS BERBASIS RULE & ML [Alif + Anug + Jon] ---
 with tab3:
     st.subheader("Sistem Pendukung Keputusan (Rule + Machine Learning)")
@@ -97,3 +116,26 @@ with tab3:
         "Menunggu integrasi form prediksi ML ([Alif]), "
         "logika Rule if-else ([Anug]), dan teks rekomendasi kesehatan ([Jon])."
     )
+
+    # --- Aturan & rekomendasi DSS [Jon] ---
+    asma = st.number_input("Prevalensi Asma (%)", 0.0, 100.0, 8.5, 0.1)
+    pneumonia = st.number_input("Prevalensi Pneumonia (%)", 0.0, 100.0, 5.8, 0.1)
+    anemia = st.number_input("Prevalensi Anemia (%)", 0.0, 100.0, 26.2, 0.1)
+
+    aktif = 0
+    if anemia >= 28.0:
+        aktif += 1
+        st.warning("ANEMIA TINGGI: Prioritaskan gizi anak: makanan kaya zat besi, skrining hemoglobin, dan suplementasi sesuai anjuran tenaga kesehatan.")
+    if asma >= 10.0:
+        aktif += 1
+        st.warning("ASMA TINGGI: Jauhkan anak dari asap rokok dan alergen, pantau kualitas udara, serta perkuat layanan asma di puskesmas.")
+    if pneumonia >= 7.0:
+        aktif += 1
+        st.warning("PNEUMONIA TINGGI: Perluas imunisasi PCV, deteksi dini tanda napas cepat, serta perbaiki ventilasi dan sanitasi rumah.")
+
+    if aktif >= 2:
+        st.error("PRIORITAS INTERVENSI TERPADU: Wilayah ini membutuhkan penanganan lintas program secara bersamaan.")
+    elif aktif == 0:
+        st.success("PEMANTAUAN RUTIN: Pertahankan Posyandu, imunisasi dasar lengkap, dan perilaku hidup bersih dan sehat.")
+
+    st.caption("Alat bantu keputusan tingkat wilayah, bukan diagnosis medis.")
