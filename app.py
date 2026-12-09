@@ -106,40 +106,103 @@ Asma 7,63% | Pneumonia 9,32% | Anemia 21,43%
 
 Didominasi DKI Jakarta (9 dari 9 tahun) dan Sumatera Selatan (4 tahun). Pneumonia menjadi tantangan utama, sehingga imunisasi PCV, deteksi dini, dan kualitas udara perlu diprioritaskan.
 
-#### Risiko Tinggi: Asma dan Anemia (Cluster 2, 19 observasi)
-Asma 10,81% | Pneumonia 3,97% | Anemia 28,81%
-
-Didominasi Jawa Barat dan Jawa Tengah (masing-masing 9 dari 9 tahun), serta Bali (1 tahun). Asma dan anemia paling tinggi, sehingga penanganan pernapasan dan perbaikan gizi perlu berjalan bersamaan.
-""")
-    st.caption("Tingkat risiko bersifat relatif antar data yang dianalisis, bukan standar klinis.")
-
 # --- TAB 3: DSS BERBASIS RULE & ML [Alif + Anug + Jon] ---
 with tab3:
     st.subheader("Sistem Pendukung Keputusan (Rule + Machine Learning)")
-    # TODO [Alif]: Tambahkan form input & load models/model_supervised.joblib + models/scaler.joblib
-    # TODO [Anug]: Tambahkan fungsi Rule if-else berdasarkan ambang batas dari [Jon]
-    # TODO [Jon]: Lengkapi teks rekomendasi kebijakan kesehatan & uji coba QA
-    st.info(
-        "Menunggu integrasi form prediksi ML ([Alif]), "
-        "logika Rule if-else ([Anug]), dan teks rekomendasi kesehatan ([Jon])."
+    st.write(
+        "Masukkan profil indikator penyakit suatu provinsi untuk memperoleh "
+        "**prediksi kategori risiko otomatis (Model SVM RBF)** sekaligus "
+        "**peringatan & rekomendasi kebijakan berbasis aturan (Rule-Based DSS)**."
     )
 
-    # --- Aturan & rekomendasi DSS [Jon] ---
-    asma = st.number_input("Prevalensi Asma (%)", 0.0, 100.0, 8.5, 0.1)
-    pneumonia = st.number_input("Prevalensi Pneumonia (%)", 0.0, 100.0, 5.8, 0.1)
-    anemia = st.number_input("Prevalensi Anemia (%)", 0.0, 100.0, 26.2, 0.1)
+    with st.form("dss_input_form"):
+        c1, c2 = st.columns(2)
+        with c1:
+            prov_input = st.selectbox(
+                "Provinsi (atau pilih 'Lainnya' untuk wilayah baru)",
+                options=provinsi_list + ["Lainnya (Provinsi Baru)"],
+                index=0,
+            )
+            tahun_input = st.number_input("Tahun Pengamatan", min_value=2015, max_value=2035, value=2024, step=1)
+        with c2:
+            asma = st.number_input("Prevalensi Asma (%)", min_value=0.0, max_value=100.0, value=8.5, step=0.1)
+            pneumonia = st.number_input("Prevalensi Pneumonia (%)", min_value=0.0, max_value=100.0, value=5.8, step=0.1)
+            anemia = st.number_input("Prevalensi Anemia (%)", min_value=0.0, max_value=100.0, value=26.2, step=0.1)
 
-    aktif = 0
-    if anemia >= 28.0:
-        aktif += 1
-        st.warning("ANEMIA TINGGI: Prioritaskan gizi anak: makanan kaya zat besi, skrining hemoglobin, dan suplementasi sesuai anjuran tenaga kesehatan.")
-    if asma >= 10.0:
-        aktif += 1
-        st.warning("ASMA TINGGI: Jauhkan anak dari asap rokok dan alergen, pantau kualitas udara, serta perkuat layanan asma di puskesmas.")
-    if pneumonia >= 7.0:
-        aktif += 1
-        st.warning("PNEUMONIA TINGGI: Perluas imunisasi PCV, deteksi dini tanda napas cepat, serta perbaiki ventilasi dan sanitasi rumah.")
+        submitted = st.form_submit_button("Prediksi Risiko & Analisis DSS", type="primary")
 
+    if submitted:
+        col_ml, col_rule = st.columns(2)
+
+        # --- 1. PREDIKSI MACHINE LEARNING (SVM RBF) [Alif] ---
+        with col_ml:
+            st.markdown("### 1. Hasil Prediksi Machine Learning (SVM RBF)")
+            if os.path.exists(MODEL_PATH):
+                model = load_model(MODEL_PATH)
+                input_df = pd.DataFrame([{
+                    "Province": prov_input,
+                    "Year": int(tahun_input),
+                    "Asthma_Prevalence_pct": float(asma),
+                    "Pneumonia_Prevalence_pct": float(pneumonia),
+                    "Anemia_Prevalence_pct": float(anemia),
+                }])
+
+                pred_id = int(model.predict(input_df)[0])
+                probas = model.predict_proba(input_df)[0]
+
+                label_map = {
+                    0: "Risiko Rendah",
+                    1: "Risiko Sedang",
+                    2: "Risiko Tinggi",
+                }
+                pred_label = label_map[pred_id]
+                confidence = probas[pred_id] * 100
+
+                if pred_id == 2:
+                    st.error(f"**Kategori Prediksi:** {pred_label} (Keyakinan: {confidence:.1f}%)")
+                elif pred_id == 1:
+                    st.warning(f"**Kategori Prediksi:** {pred_label} (Keyakinan: {confidence:.1f}%)")
+                else:
+                    st.success(f"**Kategori Prediksi:** {pred_label} (Keyakinan: {confidence:.1f}%)")
+
+                proba_df = pd.DataFrame({
+                    "Kategori Risiko": ["Risiko Rendah", "Risiko Sedang", "Risiko Tinggi"],
+                    "Probabilitas (%)": [round(p * 100, 2) for p in probas],
+                })
+                st.dataframe(proba_df, use_container_width=True, hide_index=True)
+            else:
+                st.warning("File `models/model_supervised.joblib` tidak ditemukan.")
+
+        # --- 2. ATURAN & REKOMENDASI RULE-BASED DSS [Jon] ---
+        with col_rule:
+            st.markdown("### 2. Evaluasi Aturan & Rekomendasi Kebijakan (Rule)")
+            aktif = 0
+            if anemia >= 28.0:
+                aktif += 1
+                st.warning("ANEMIA TINGGI: Prioritaskan gizi anak: makanan kaya zat besi, skrining hemoglobin, dan suplementasi sesuai anjuran tenaga kesehatan.")
+            if asma >= 10.0:
+                aktif += 1
+                st.warning("ASMA TINGGI: Jauhkan anak dari asap rokok dan alergen, pantau kualitas udara, serta perkuat layanan asma di puskesmas.")
+            if pneumonia >= 7.0:
+                aktif += 1
+                st.warning("PNEUMONIA TINGGI: Perluas imunisasi PCV, deteksi dini tanda napas cepat, serta perbaiki ventilasi dan sanitasi rumah.")
+
+            if aktif >= 2:
+                st.error("PRIORITAS INTERVENSI TERPADU: Wilayah ini membutuhkan penanganan lintas program secara bersamaan.")
+            elif aktif == 0:
+                st.success("PEMANTAUAN RUTIN: Pertahankan Posyandu, imunisasi dasar lengkap, dan perilaku hidup bersih dan sehat.")
+
+    # Ringkasan performa model & Feature Importance
+    with st.expander("Lihat Perbandingan Evaluasi Model (RF vs SVM) & Feature Importance"):
+        cv_path = os.path.join("data", "supervised_cv_results.csv")
+        if os.path.exists(cv_path):
+            st.markdown("**Hasil Stratified 5-Fold Cross-Validation (Data Latih):**")
+            st.dataframe(pd.read_csv(cv_path), use_container_width=True, hide_index=True)
+        fi_img = os.path.join("assets", "supervised_feature_importance.png")
+        if os.path.exists(fi_img):
+            st.image(fi_img, caption="Feature Importance Random Forest & Permutation Importance", use_container_width=True)
+
+    st.caption("Alat bantu keputusan tingkat wilayah, bukan diagnosis medis.")
     if aktif >= 2:
         st.error("PRIORITAS INTERVENSI TERPADU: Wilayah ini membutuhkan penanganan lintas program secara bersamaan.")
     elif aktif == 0:
