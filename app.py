@@ -106,7 +106,7 @@ with tab1:
             hovermode="x unified",
             legend_title_text="Provinsi",
         )
-        st.plotly_chart(fig_trend, use_container_width=True)
+        st.plotly_chart(fig_trend, width="stretch")
 
         st.subheader("Perbandingan Rata-Rata Prevalensi Antarprovinsi")
         avg_prov = (
@@ -134,10 +134,10 @@ with tab1:
             text_auto=".2f",
             title="Rata-Rata Prevalensi Asma, Pneumonia, dan Anemia per Provinsi",
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width="stretch")
 
         st.subheader("Tabel Data Prevalensi")
-        st.dataframe(df_filtered, use_container_width=True)
+        st.dataframe(df_filtered, width="stretch")
 
 # --- TAB 2: CLUSTERING PROVINSI [Aporla + Jon] ---
 with tab2:
@@ -194,7 +194,7 @@ with tab2:
                 },
             )
             fig_pca.update_traces(marker=dict(size=11, line=dict(width=1, color="black")))
-            st.plotly_chart(fig_pca, use_container_width=True)
+            st.plotly_chart(fig_pca, width="stretch")
 
             # 2. Tabel Ringkasan 6 Provinsi (Rata-Rata & Cluster Dominan)
             st.markdown("#### Ringkasan Cluster Dominan per Provinsi (2015–2023)")
@@ -218,14 +218,14 @@ with tab2:
                     "Jumlah_Tahun": "Jumlah Tahun",
                 })
             )
-            st.dataframe(prov_summary, use_container_width=True, hide_index=True)
+            st.dataframe(prov_summary, width="stretch", hide_index=True)
 
             # 3. Expander Grafik Evaluasi K & Data Lengkap
             with st.expander("Lihat Grafik Evaluasi K (Elbow, Silhouette, DBI) & Tabel Lengkap"):
                 eval_img = os.path.join("assets", "kmeans_evaluasi_k.png")
                 if os.path.exists(eval_img):
-                    st.image(eval_img, caption="Evaluasi K-Means untuk K = 2, 3, dan 4", use_container_width=True)
-                st.dataframe(df_cluster_filtered, use_container_width=True, hide_index=True)
+                    st.image(eval_img, caption="Evaluasi K-Means untuk K = 2, 3, dan 4", width="stretch")
+                st.dataframe(df_cluster_filtered, width="stretch", hide_index=True)
     else:
         st.warning("File `data/data_clustered.csv` tidak ditemukan.")
 
@@ -311,7 +311,7 @@ with tab3:
                     "Kategori Risiko": ["Risiko Rendah", "Risiko Sedang", "Risiko Tinggi"],
                     "Probabilitas (%)": [round(p * 100, 2) for p in probas],
                 })
-                st.dataframe(proba_df, use_container_width=True, hide_index=True)
+                st.dataframe(proba_df, width="stretch", hide_index=True)
             else:
                 st.warning("File `models/model_supervised.joblib` tidak ditemukan.")
 
@@ -339,9 +339,9 @@ with tab3:
         cv_path = os.path.join("data", "supervised_cv_results.csv")
         if os.path.exists(cv_path):
             st.markdown("**Hasil Stratified 5-Fold Cross-Validation (Data Latih):**")
-            st.dataframe(pd.read_csv(cv_path), use_container_width=True, hide_index=True)
+            st.dataframe(pd.read_csv(cv_path), width="stretch", hide_index=True)
         fi_img = os.path.join("assets", "supervised_feature_importance.png")
         if os.path.exists(fi_img):
-            st.image(fi_img, caption="Feature Importance Random Forest & Permutation Importance", use_container_width=True)
+            st.image(fi_img, caption="Feature Importance Random Forest & Permutation Importance", width="stretch")
 
     st.caption("Alat bantu keputusan tingkat wilayah, bukan diagnosis medis.")
