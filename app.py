@@ -141,17 +141,93 @@ with tab1:
 
 # --- TAB 2: CLUSTERING PROVINSI [Aporla + Jon] ---
 with tab2:
-    st.subheader("Hasil Pengelompokan Provinsi (K-Means)")
+    st.subheader("Hasil Pengelompokan Provinsi (K-Means, K = 3)")
     if os.path.exists(CLUSTER_PATH):
         df_cluster = load_data(CLUSTER_PATH)
-        st.dataframe(df_cluster, use_container_width=True)
-        # TODO [Aporla]: Tambahkan scatter plot PCA 2D & tabel ringkasan 6 provinsi
-        # TODO [Jon]: Tambahkan teks penjelasan profil Risiko Rendah / Sedang / Tinggi
+
+        # Terapkan filter sidebar agar Tab 2 juga responsif
+        df_cluster_filtered = df_cluster[
+            (df_cluster["Province"].isin(selected_prov))
+            & (df_cluster["Year"].between(selected_year[0], selected_year[1]))
+        ]
+
+        if df_cluster_filtered.empty:
+            st.warning("Pilih minimal 1 provinsi pada filter sidebar.")
+        else:
+            # Metrik ringkasan kualitas model K-Means (K = 3)
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Jumlah Cluster (K)", "3")
+            m2.metric("Silhouette Score", "0,4218")
+            m3.metric("Davies–Bouldin Index", "0,9435")
+            m4.metric("Total Varians PCA 2D", "81,04%")
+
+            st.divider()
+
+            # 1. Scatter Plot PCA 2D Interaktif
+            st.markdown("#### Visualisasi Sebaran Cluster (PCA 2D)")
+            color_map = {
+                "Risiko Rendah": "#2ca02c",
+                "Risiko Sedang": "#ff7f0e",
+                "Risiko Tinggi": "#d62728",
+            }
+            fig_pca = px.scatter(
+                df_cluster_filtered,
+                x="PCA_1",
+                y="PCA_2",
+                color="Cluster_Label",
+                color_discrete_map=color_map,
+                category_orders={"Cluster_Label": ["Risiko Rendah", "Risiko Sedang", "Risiko Tinggi"]},
+                hover_data={
+                    "Province": True,
+                    "Year": True,
+                    "Asthma_Prevalence_pct": ":.2f",
+                    "Pneumonia_Prevalence_pct": ":.2f",
+                    "Anemia_Prevalence_pct": ":.2f",
+                    "PCA_1": ":.2f",
+                    "PCA_2": ":.2f",
+                },
+                title="Sebaran Observasi Provinsi-Tahun pada Bidang PCA 2D",
+                labels={
+                    "PCA_1": "PCA 1 (58,6% varians)",
+                    "PCA_2": "PCA 2 (22,4% varians)",
+                    "Cluster_Label": "Kategori Risiko",
+                },
+            )
+            fig_pca.update_traces(marker=dict(size=11, line=dict(width=1, color="black")))
+            st.plotly_chart(fig_pca, use_container_width=True)
+
+            # 2. Tabel Ringkasan 6 Provinsi (Rata-Rata & Cluster Dominan)
+            st.markdown("#### Ringkasan Cluster Dominan per Provinsi (2015–2023)")
+            prov_summary = (
+                df_cluster_filtered.groupby("Province")
+                .agg(
+                    Rata_Asma_pct=("Asthma_Prevalence_pct", "mean"),
+                    Rata_Pneumonia_pct=("Pneumonia_Prevalence_pct", "mean"),
+                    Rata_Anemia_pct=("Anemia_Prevalence_pct", "mean"),
+                    Cluster_Dominan=("Cluster_Label", lambda s: s.mode()[0]),
+                    Jumlah_Tahun=("Year", "count"),
+                )
+                .round(2)
+                .reset_index()
+                .rename(columns={
+                    "Province": "Provinsi",
+                    "Rata_Asma_pct": "Rata-Rata Asma (%)",
+                    "Rata_Pneumonia_pct": "Rata-Rata Pneumonia (%)",
+                    "Rata_Anemia_pct": "Rata-Rata Anemia (%)",
+                    "Cluster_Dominan": "Cluster Dominan",
+                    "Jumlah_Tahun": "Jumlah Tahun",
+                })
+            )
+            st.dataframe(prov_summary, use_container_width=True, hide_index=True)
+
+            # 3. Expander Grafik Evaluasi K & Data Lengkap
+            with st.expander("Lihat Grafik Evaluasi K (Elbow, Silhouette, DBI) & Tabel Lengkap"):
+                eval_img = os.path.join("assets", "kmeans_evaluasi_k.png")
+                if os.path.exists(eval_img):
+                    st.image(eval_img, caption="Evaluasi K-Means untuk K = 2, 3, dan 4", use_container_width=True)
+                st.dataframe(df_cluster_filtered, use_container_width=True, hide_index=True)
     else:
-        st.info(
-            "Menunggu file `data/data_clustered.csv` dari [Aporla] "
-            "dan narasi profil cluster dari [Jon]."
-        )
+        st.warning("File `data/data_clustered.csv` tidak ditemukan.")
 
     # --- Teks profil cluster [Jon] ---
     st.markdown("""

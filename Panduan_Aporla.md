@@ -182,5 +182,5 @@ git add app.py notebook/Tema2_Clustering_Penyakit_Kronis.ipynb
 git commit -m "Tambah scatter plot PCA 2D dan tabel ringkasan cluster di Tab 2"
 git push -u origin feat/aporla-tab2-cluster
 ```
-
+biar aku yang push manual di github
 Buat **Pull Request** ke branch `main` dan kabari **Anug** untuk integrasi akhir.
