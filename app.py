@@ -165,6 +165,13 @@ Asma 7,63% | Pneumonia 9,32% | Anemia 21,43%
 
 Didominasi DKI Jakarta (9 dari 9 tahun) dan Sumatera Selatan (4 tahun). Pneumonia menjadi tantangan utama, sehingga imunisasi PCV, deteksi dini, dan kualitas udara perlu diprioritaskan.
 
+#### Risiko Tinggi: Asma dan Anemia (Cluster 2, 19 observasi)
+Asma 10,81% | Pneumonia 3,97% | Anemia 28,81%
+
+Didominasi Jawa Barat dan Jawa Tengah (masing-masing 9 dari 9 tahun), serta Bali (1 tahun). Asma dan anemia paling tinggi, sehingga penanganan pernapasan dan perbaikan gizi perlu berjalan bersamaan.
+""")
+    st.caption("Tingkat risiko bersifat relatif antar data yang dianalisis, bukan standar klinis.")
+
 # --- TAB 3: DSS BERBASIS RULE & ML [Alif + Anug + Jon] ---
 with tab3:
     st.subheader("Sistem Pendukung Keputusan (Rule + Machine Learning)")
@@ -260,11 +267,5 @@ with tab3:
         fi_img = os.path.join("assets", "supervised_feature_importance.png")
         if os.path.exists(fi_img):
             st.image(fi_img, caption="Feature Importance Random Forest & Permutation Importance", use_container_width=True)
-
-    st.caption("Alat bantu keputusan tingkat wilayah, bukan diagnosis medis.")
-    if aktif >= 2:
-        st.error("PRIORITAS INTERVENSI TERPADU: Wilayah ini membutuhkan penanganan lintas program secara bersamaan.")
-    elif aktif == 0:
-        st.success("PEMANTAUAN RUTIN: Pertahankan Posyandu, imunisasi dasar lengkap, dan perilaku hidup bersih dan sehat.")
 
     st.caption("Alat bantu keputusan tingkat wilayah, bukan diagnosis medis.")
