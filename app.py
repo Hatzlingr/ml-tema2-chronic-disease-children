@@ -1,6 +1,7 @@
 import os
 import streamlit as st
 import pandas as pd
+import plotly.express as px
 import joblib
 
 st.set_page_config(
@@ -74,8 +75,66 @@ with tab1:
 
         st.divider()
         st.subheader("Visualisasi Tren Penyakit (2015–2023)")
-        # TODO [Anug]: Ganti placeholder di bawah dengan grafik garis interaktif Plotly
-        st.info("Placeholder [Anug]: Grafik tren interaktif Plotly per provinsi & tahun.")
+
+        disease_map = {
+            "Asma (%)": "Asthma_Prevalence_pct",
+            "Pneumonia (%)": "Pneumonia_Prevalence_pct",
+            "Anemia (%)": "Anemia_Prevalence_pct",
+        }
+        selected_disease_label = st.selectbox(
+            "Pilih Indikator Penyakit untuk Grafik Tren",
+            options=list(disease_map.keys()),
+            index=0,
+        )
+        selected_disease_col = disease_map[selected_disease_label]
+
+        fig_trend = px.line(
+            df_filtered.sort_values(["Province", "Year"]),
+            x="Year",
+            y=selected_disease_col,
+            color="Province",
+            markers=True,
+            title=f"Tren Prevalensi {selected_disease_label} per Provinsi ({selected_year[0]}–{selected_year[1]})",
+            labels={
+                "Year": "Tahun",
+                selected_disease_col: f"Prevalensi {selected_disease_label}",
+                "Province": "Provinsi",
+            },
+        )
+        fig_trend.update_layout(
+            xaxis=dict(dtick=1),
+            hovermode="x unified",
+            legend_title_text="Provinsi",
+        )
+        st.plotly_chart(fig_trend, use_container_width=True)
+
+        st.subheader("Perbandingan Rata-Rata Prevalensi Antarprovinsi")
+        avg_prov = (
+            df_filtered.groupby("Province", as_index=False)[
+                ["Asthma_Prevalence_pct", "Pneumonia_Prevalence_pct", "Anemia_Prevalence_pct"]
+            ]
+            .mean()
+            .rename(columns={
+                "Asthma_Prevalence_pct": "Asma (%)",
+                "Pneumonia_Prevalence_pct": "Pneumonia (%)",
+                "Anemia_Prevalence_pct": "Anemia (%)",
+            })
+        )
+        avg_long = avg_prov.melt(
+            id_vars="Province",
+            var_name="Penyakit",
+            value_name="Rata-Rata Prevalensi (%)",
+        )
+        fig_bar = px.bar(
+            avg_long,
+            x="Province",
+            y="Rata-Rata Prevalensi (%)",
+            color="Penyakit",
+            barmode="group",
+            text_auto=".2f",
+            title="Rata-Rata Prevalensi Asma, Pneumonia, dan Anemia per Provinsi",
+        )
+        st.plotly_chart(fig_bar, use_container_width=True)
 
         st.subheader("Tabel Data Prevalensi")
         st.dataframe(df_filtered, use_container_width=True)
