@@ -1,6 +1,7 @@
 import os
 import streamlit as st
 import pandas as pd
+import joblib
 
 st.set_page_config(
     page_title="Early Childhood Health Analytics - Tema 2",
@@ -9,6 +10,12 @@ st.set_page_config(
 
 DATA_PATH = os.path.join("data", "chronic_disease_children_trend.csv")
 CLUSTER_PATH = os.path.join("data", "data_clustered.csv")
+MODEL_PATH = os.path.join("models", "model_supervised.joblib")
+
+@st.cache_resource
+def load_model(path: str):
+    return joblib.load(path)
+
 
 @st.cache_data
 def load_data(path: str) -> pd.DataFrame:
